@@ -114,9 +114,8 @@ body {
 /* Ein Infobild, das seinen Text selbst traegt, laeuft formatfuellend.
  *
  * Als Karte gerendert lief ein 1920x1080-PNG auf 1240x698 zusammen, also
- * 65 % der Bildschirmbreite -- und der Text im Bild schrumpfte mit. Fuer
- * eine sehbehinderte Betrachterin ist das der Unterschied zwischen lesbar
- * und nicht.
+ * 65 % der Bildschirmbreite -- und der Text im Bild schrumpfte mit. Aus
+ * der Distanz ist das der Unterschied zwischen lesbar und nicht.
  *
  * Nur bei .image-only: kommt zum Bild eine Caption, bleibt es die Karte mit
  * Text darunter, sonst faende der Text keinen Platz mehr. Die Klasse setzt
@@ -186,7 +185,7 @@ body {
 
 /* Auswahlfrage: Frage und drei Antworten A, B, C auf einem Schirm.
  *
- * Die Betrachterin sieht schlecht. Deshalb: sehr grosse, fette Schrift, weisse
+ * Lesbarkeit aus der Distanz geht vor. Deshalb: sehr grosse, fette Schrift, weisse
  * Schrift auf dunkelblauen Zeilen (Kontrast ueber 10:1), ein gelbes
  * Buchstaben-Feld als Anker und eine weisse Umrandung, die jede Zeile auch bei
  * schlechtem Blickwinkel als eigene Flaeche zeigt. Die Schriftgroesse wird

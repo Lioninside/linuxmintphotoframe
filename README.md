@@ -75,7 +75,7 @@ rclone config
 rclone config
 # Name: gdrive
 # Type: Google Drive
-# Konto: huber.rosemary@gmail.com
+# Konto: das Google-Konto, in dem KioskContent liegt
 ```
 
 Pruefen, dass beide da sind — das Skript erkennt einen Remote nur bei exakt
@@ -92,8 +92,8 @@ WARN-Zeile in `~/state/kiosk.log` uebersprungen, der andere kopiert normal.
 Ohne `gdrive:` sieht der Rahmen allerdings keine Textaenderungen mehr.
 
 Wichtig: Auf dem Windows-Arbeitsgeraet gibt es mehrere OneDrives. Fuer diesen
-Kiosk zaehlt nur der Thusis-OneDrive auf dem Mint-Geraet. STC/work und
-Lioninside/private Clemens-OneDrive nicht fuer KioskContent verwenden.
+Kiosk zaehlt nur das Kiosk-OneDrive auf dem Mint-Geraet. Andere OneDrives
+(Arbeit, privat) nicht fuer KioskContent verwenden.
 
 Wenn der Kiosk bereits installiert ist und Firefox/Fullscreen das Terminal verdeckt:
 
@@ -302,7 +302,7 @@ bash ~/linuxmintphotoframe/system/bin/onedrive_sync.sh
 bash ~/linuxmintphotoframe/system/bin/kiosk_healthcheck.sh
 ```
 
-Das betrifft nur lokale Altdateien. Inhalte im Thusis-OneDrive bleiben dabei
+Das betrifft nur lokale Altdateien. Inhalte im Kiosk-OneDrive bleiben dabei
 unangetastet.
 
 ## Inhalte aktualisieren
@@ -314,7 +314,7 @@ Migration, Diagnose, Healthcheck, Sync-Test oder Neustart verwendet.
 Entscheidend ist, **in welcher Cloud** eine Datei bearbeitet wird. Wer die
 falsche erwischt, aendert etwas, das nie kopiert wird — ohne Fehlermeldung.
 
-Im **Thusis-OneDrive**, ueber OneDrive Web oder das Telefon:
+Im **Kiosk-OneDrive**, ueber OneDrive Web oder das Telefon:
 
 ```text
 mint2/photos/          Fotos
@@ -361,331 +361,19 @@ zweite die beiden Fernbefehle gegen lokale Befehlsdateien. Beide brauchen
 weder Netz noch echte Remotes und fassen nichts ausserhalb eines temporaeren
 Verzeichnisses an.
 
-## Content via Agent
+## Inhalte pflegen (Agent)
+
+Die Anleitung fuer Inhalte -- Dateiformate, Regeln, Prompts, Fallstricke --
+steht **nur** im privaten Repo `Lioninside/personal-access-centre`
+(`CLAUDE.md`). Dieses Repo ist oeffentlich und enthaelt bewusst keine
+Inhaltsanleitung, keine Konten und keine Namen: drei Kopien derselben Regeln
+sind schon einmal auseinandergelaufen (die README verbot `variants` in
+`common/`, die gueltige Anleitung empfiehlt sie; die README sagte "keine
+Antwortoptionen", der Rahmen kann sie).
+
+Die Abschnitte unten beschreiben, **was der Rahmen tut** -- nicht, wie man
+Inhalte schreibt.
 
-Kurzes Briefing fuer andere Agenten: `CONTENT_AGENT_BRIEF.md`.
-
-Text pflegt der Agent direkt in Google Drive: er liest die aktuelle Datei, aendert
-sie und schreibt sie zurueck. Kein Kopieren, kein Einfuegen, und vor allem kein
-Ratespiel darueber, was gerade drinsteht — genau daran ist der frueher hier
-beschriebene Paste-Weg gescheitert.
-
-Fuer die Dateien, die in OneDrive bleiben (Fotos, `mint2/info/*.png`), gilt
-weiterhin der Weg ueber OneDrive Web oder das Telefon. Ein Agent hat dorthin
-keinen Zugriff; er kann nur die zugehoerige Liste in Drive pflegen und muss
-sagen, welches Bild noch fehlt.
-
-Wichtig:
-
-- Immer die komplette JSON-Datei ersetzen, nicht nur einen Ausschnitt.
-- Bestehende gueltige Eintraege behalten, ausser sie sollen bewusst weg.
-- Datum/Uhrzeit im Format `YYYY-MM-DD` oder `YYYY-MM-DDTHH:MM:SS`.
-- Zeiten sind lokale Schweizer Zeit auf dem Mint.
-- IDs klein und eindeutig schreiben, z.B. `pommes_freitag_2026_09_25`.
-- Keine sehr privaten Inhalte verwenden, wenn jemand anders Zugriff auf den
-  OneDrive-Ordner hat.
-- Gemeinsame Dateien in `common/` muessen mit Mint1/PAC kompatibel bleiben.
-- Neue gemeinsame Textmeldungen verwenden `bubble`, `button_label`, `action`
-  und optional `neutral_only`.
-- `neutral_only: true` nur fuer nuechterne Erinnerungen, Termine,
-  medizinische/admin Themen oder technische Hinweise verwenden. Fuer warme,
-  persoenliche oder erfreuliche Meldungen `false` verwenden oder weglassen.
-- Keine Mint2-only Felder wie `variants`, `variants_today`,
-  `variants_before`, `importance` oder `event_date` in `common/` einfuehren.
-- Fuer Varietaet mehrere Eintraege mit unterschiedlichen `id` und `bubble`
-  erstellen.
-
-### Agenten-Regeln bei News/Suggestions
-
-Wenn der Nutzer eine neue Meldung promptet, muss der Agent zuerst die richtige
-Datei bestimmen:
-
-| Wunsch | Datei |
-|---|---|
-| Einmaliger Termin, Besuch, Ereignis, Erinnerung mit Datum | `common/news.json` |
-| Bevorstehende oder heutige wichtige Meldung | `common/news.json` |
-| Allgemeiner Hintergrund-Content ohne konkreten Termin | `common/suggestions.json` |
-| Passive Idee, Frage, kleine Beschaeftigung ohne Button | `common/suggestions.json` |
-| Wiederkehrende Routine, z.B. jeden Freitag Reinigung oder jaehrlich 1. August | `common/recurring.json` |
-| Suggestion mit Button, Link oder Aktion | Nicht Mint2; fuer PAC/Mint1 klaeren |
-| Mint2-spezifisches Info-Bild | `mint2/info-images.json` plus Bild in `mint2/info/` |
-| Quizfrage | `mint2/quiz.json` |
-| Foto | `mint2/photos/` |
-| Kiosk-Taktung, Quiz-/Livecam-Intervalle | `mint2/config.json` |
-
-Der Agent muss im Zweifel fragen, bevor er JSON erstellt. Typische Rueckfragen:
-
-- Soll die Meldung auf beiden Screens erscheinen oder nur auf Mint2?
-- Ist es ein einmaliger Termin, wiederkehrend oder nur ein Fuelltext?
-- Welches Start- und Enddatum gilt?
-- Gibt es eine Uhrzeit oder ein Zeitfenster?
-- Soll der Text heute anders lauten als vorher?
-- Soll es einen Button, Link oder eine Aktion geben?
-
-Der Agent darf nicht raten, wenn diese Entscheidung die Datei oder die
-Gueltigkeit veraendert. Wenn die Datei klar ist, soll er die bestehende
-komplette JSON-Datei validieren, den Eintrag einfuegen, bestehende gueltige
-Eintraege behalten und die komplette neue JSON-Datei zurueckgeben.
-
-Reine Textmeldungen in `common/` erscheinen auf Mint1 und Mint2. Wenn der Nutzer
-eine reine Textmeldung **nur fuer Mint2** will, muss der Agent nachfragen. Mint2
-hat dafuer aktuell keine eigene Textdatei; moegliche Wege sind ein Info-Bild in
-`mint2/info-images.json` oder eine bewusste Code-/Strukturerweiterung.
-
-### Prompt: Textmeldung
-
-```text
-Aktualisiere diese JSON-Datei fuer den Thusis KioskContent.
-
-Ziel:
-- Neue Meldung: <was soll angezeigt werden>
-- Datei: <common/news.json oder common/suggestions.json oder common/recurring.json>
-- Gueltig von: <Datum/Uhrzeit>
-- Gueltig bis: <Datum/Uhrzeit>
-- Wiederholung: <keine/daily/weekly/annual>
-- Falls weekly: <wochentag>
-- Falls annual: <monat und tag>
-- Falls Tageswechsel noetig: <vorher-text und heute-text separat>
-
-Regeln:
-- Gib die komplette JSON-Datei zurueck.
-- Behalte bestehende Eintraege, ausser ich sage explizit loeschen.
-- Die Datei ist shared fuer Mint1 und Mint2.
-- Verwende das PAC-kompatible Format mit bubble/button_label/action.
-- Keine variants/variants_today/variants_before verwenden.
-- Fuer Varietaet mehrere Eintraege mit verschiedenen ids und bubble-Texten erstellen.
-- Nutze klare, kurze, grosse-Bildschirm-taugliche Sprache.
-- Keine Erklaerung, nur JSON.
-
-Hier ist die aktuelle Datei:
-<JSON EINFUEGEN>
-```
-
-### Prompt: Mehrere Texte zum gleichen Thema
-
-Gut fuer Erinnerungen, die haeufig erscheinen sollen, aber nicht immer gleich
-klingen.
-
-```text
-Erstelle mehrere unterschiedliche Eintraege fuer diese gemeinsame KioskContent-Datei.
-
-Thema:
-<Thema>
-
-Datei:
-<common/news.json oder common/suggestions.json oder common/recurring.json>
-
-Zeitraum:
-von <Datum/Uhrzeit> bis <Datum/Uhrzeit>
-
-Anzahl:
-<mindestens X Eintraege>
-
-Ton:
-- freundlich
-- direkt
-- sehr gut lesbar
-- keine langen Saetze
-- keine Emojis
-
-Kompatibilitaet:
-- Mint1 und Mint2 lesen diese Datei.
-- Verwende bubble/button_label/action.
-- Keine variants-Felder.
-
-Rueckgabe:
-- Jede Meldung braucht eine eindeutige id.
-- Gib die komplette JSON-Datei zurueck.
-- Keine Erklaerung, nur JSON.
-
-Hier ist die aktuelle Datei:
-<JSON EINFUEGEN>
-```
-
-### Prompt: Info-Bild Eintrag
-
-Dieser Prompt erstellt nur den JSON-Eintrag. Das PNG selbst muss im
-Thusis-OneDrive unter `KioskContent/mint2/info/` liegen.
-
-```text
-Aktualisiere diese mint2/info-images.json fuer den Linux Mint Photo Frame.
-
-Neues Info-Bild:
-- Dateiname im Ordner info/: <dateiname.png>
-- Bildtext/Captionsatz: <kurzer Text oder leer>
-- Gueltig von: <Datum/Uhrzeit>
-- Gueltig bis: <Datum/Uhrzeit>
-- Prioritaet: <ja/nein>
-- Wenn keine Prioritaet: alle <X> Minuten zeigen
-- Anzeigedauer: <X> Sekunden
-
-Regeln:
-- Gib die komplette mint2/info-images.json zurueck.
-- Behalte bestehende Eintraege, ausser ich sage explizit loeschen.
-- Verwende schema_version 1.
-- Keine Erklaerung, nur JSON.
-
-Hier ist die aktuelle mint2/info-images.json:
-<JSON EINFUEGEN>
-```
-
-### Prompt: Info-Bild gestalten
-
-Wenn ein neues PNG erstellt werden soll, zuerst das Bild prompten und danach den
-Eintrag in `mint2/info-images.json` anlegen.
-
-```text
-Erstelle ein schlichtes 16:9 Info-Bild fuer einen grossen Kiosk-Bildschirm.
-
-Text:
-<Text>
-
-Stil:
-- sehr gut lesbar aus Distanz
-- ruhiger Hintergrund
-- grosse kontrastreiche Schrift
-- keine kleinen Details
-- keine dekorativen Ueberladungen
-- Format 1920x1080 PNG
-```
-
-Danach die PNG-Datei nach OneDrive legen:
-
-```text
-KioskContent/mint2/info/<dateiname.png>
-```
-
-und `mint2/info-images.json` aktualisieren.
-
-### Prompt: Quizfragen
-
-`mint2/quiz.json` enthaelt Fragen und Antworten. Angezeigt wird zuerst nur die Frage,
-nach einigen Sekunden die Antwort. Immer drei Fragen nacheinander.
-
-```text
-Erstelle oder aktualisiere diese mint2/quiz.json fuer den Linux Mint Photo Frame.
-
-Neue Fragen:
-<Fragen und Antworten einfuegen, z.B. aus Excel>
-
-Regeln:
-- Gib die komplette mint2/quiz.json zurueck.
-- Verwende schema_version 1.
-- Jeder Eintrag hat id, question und answer.
-- Keine Antwortoptionen anzeigen.
-- Fragen kurz und gut lesbar formulieren.
-- Keine Erklaerung, nur JSON.
-
-Hier ist die aktuelle mint2/quiz.json:
-<JSON EINFUEGEN>
-```
-
-### Prompt: Aufraeumen
-
-```text
-Raeume diese common/news.json auf.
-
-Regeln:
-- Entferne abgelaufene Eintraege, deren valid_until vor <heutiges Datum> liegt.
-- Behalte zukuenftige und aktuell gueltige Eintraege.
-- Sortiere nach valid_from.
-- Gib die komplette common/news.json zurueck.
-- Keine Erklaerung, nur JSON.
-
-Hier ist die aktuelle common/news.json:
-<JSON EINFUEGEN>
-```
-
-### News-Schema
-
-`common/news.json` ist fuer einmalige oder zeitlich begrenzte Meldungen. Diese
-Datei wird von Mint1 und Mint2 gelesen. Neue Eintraege muessen deshalb das
-gemeinsame PAC-kompatible Format verwenden:
-
-```json
-{
-  "id": "judith_besuch_vorschau_2026_10_02",
-  "valid_from": "2026-09-30",
-  "valid_until": "2026-10-01",
-  "bubble": "Am Freitag kommt Judith zu Besuch. Vielleicht geht ihr zusammen spazieren.",
-  "button_label": null,
-  "action": { "type": "none" },
-  "neutral_only": false
-}
-```
-
-Wenn eine Meldung am Ereignistag anders lauten soll, zwei Eintraege anlegen:
-
-```json
-{
-  "id": "judith_besuch_heute_2026_10_02",
-  "valid_from": "2026-10-02",
-  "valid_until": "2026-10-02",
-  "bubble": "Heute kommt Judith zu Besuch. Viel Spass zusammen.",
-  "button_label": null,
-  "action": { "type": "none" },
-  "neutral_only": false
-}
-```
-
-Auswahl:
-
-- Wenn heute gueltige News existieren, werden sie deutlich bevorzugt.
-- Bevorstehende News erscheinen gelegentlich.
-- Allgemeiner Hintergrund-Content gehoert nach `common/suggestions.json`.
-- Fuer Varietaet mehrere Eintraege mit verschiedenen `bubble`-Texten anlegen.
-- Moveable Feiertage wie Ostern gehoeren als datierte News in diese Datei.
-
-### Shared suggestions und recurring
-
-Mint2 liest zusaetzlich die gemeinsamen PAC-Dateien:
-
-```text
-common/suggestions.json
-common/recurring.json
-```
-
-`common/suggestions.json` ist fuer passive, allgemeine Fuellmeldungen ohne
-Buttons oder Aktionen. Eintraege koennen ueber `rules.after_time` und
-`rules.before_time` zeitlich eingeschraenkt werden:
-
-```json
-{
-  "id": "fotoalbum_1",
-  "bubble": "Vielleicht ist heute ein guter Moment fuer ein altes Fotoalbum.",
-  "button_label": null,
-  "rules": {
-    "after_time": "10:00",
-    "before_time": "18:00"
-  },
-  "action": { "type": "none" }
-}
-```
-
-`common/recurring.json` ist fuer wiederkehrende Meldungen. Unterstuetzt sind:
-
-```json
-{
-  "id": "reinigung_freitag",
-  "type": "weekly",
-  "day_of_week": "friday",
-  "bubble": "Heute kommt die Reinigung.",
-  "button_label": null,
-  "action": { "type": "none" },
-  "neutral_only": true
-}
-```
-
-Auch moeglich:
-
-```text
-{ "type": "daily", "after_time": "11:00", "before_time": "12:30" }
-{ "type": "annual", "month": 8, "day": 1 }
-```
-
-Wiederkehrende Eintraege werden auf Mint2 wie heutige News behandelt, sobald
-sie zeitlich aktiv sind. `mint1/action-suggestions.json` wird auf Mint2 bewusst
-nicht gelesen, weil Mint2 keine PAC-Buttons/Aktionen hat.
 
 ## Textmeldungen
 
@@ -696,19 +384,19 @@ Beispiel `common/news.json`:
   "schema_version": 1,
   "items": [
     {
-      "id": "judith_besuch_vorschau_2026_10_02",
+      "id": "besuch_anna_vorschau_2026_10_02",
       "valid_from": "2026-09-30",
       "valid_until": "2026-10-01",
-      "bubble": "Am Freitag kommt Judith zu Besuch. Vielleicht geht ihr zusammen spazieren.",
+      "bubble": "Am Freitag kommt Anna zu Besuch. Vielleicht geht ihr zusammen spazieren.",
       "button_label": null,
       "action": { "type": "none" },
       "neutral_only": false
     },
     {
-      "id": "judith_besuch_heute_2026_10_02",
+      "id": "besuch_anna_heute_2026_10_02",
       "valid_from": "2026-10-02",
       "valid_until": "2026-10-02",
-      "bubble": "Heute kommt Judith zu Besuch. Viel Spass zusammen.",
+      "bubble": "Heute kommt Anna zu Besuch. Viel Spass zusammen.",
       "button_label": null,
       "action": { "type": "none" },
       "neutral_only": false
@@ -732,7 +420,7 @@ Beispiel `mint2/info-images.json`:
     {
       "id": "arzttermin",
       "image": "arzttermin.png",
-      "caption": "Heute Nachmittag kommt Claudia vorbei.",
+      "caption": "Heute Nachmittag kommt Anna vorbei.",
       "valid_from": "2026-09-25T08:00:00",
       "valid_until": "2026-09-25T12:00:00",
       "priority": false,
@@ -817,28 +505,26 @@ Damit wird nicht laufend ein neues Bild geladen. Wenn die Kamera stoert:
 
 ## Quizfragen
 
-Datei in **Google Drive**:
-
-```text
-KioskContent/mint2/quiz.json
-```
-
-Format:
+Datei in **Google Drive**: `KioskContent/mint2/quiz.json`. Wie man Fragen
+schreibt, steht in der Inhaltsanleitung (siehe oben); hier nur, was der Rahmen
+daraus macht.
 
 ```json
 {
   "schema_version": 1,
   "items": [
-    {
-      "id": "hauptstadt_frankreich",
+    { "id": "hauptstadt_frankreich",
       "question": "Was ist die Hauptstadt von Frankreich?",
-      "answer": "Paris"
-    }
+      "answer": "Paris" },
+    { "id": "sempach_jahr",
+      "question": "In welchem Jahr fand die Schlacht bei Sempach statt?",
+      "answer": "1386",
+      "options": ["1315", "1386", "1476"] }
   ]
 }
 ```
 
-Standardverhalten aus `config.json`:
+Zeiten und Umfang aus `config.json`:
 
 ```json
 {
@@ -846,12 +532,22 @@ Standardverhalten aus `config.json`:
   "quiz_every_minutes": 10,
   "quiz_block_size": 3,
   "quiz_question_seconds": 12,
+  "quiz_choice_seconds": 22,
   "quiz_answer_seconds": 8
 }
 ```
 
-Es werden jeweils drei Fragen nacheinander gezeigt. Die Frage erscheint alleine,
-dann die Antwort. Danach laeuft wieder der Bilderrahmen weiter.
+Alle `quiz_every_minutes` kommt ein Block von `quiz_block_size` Fragen, danach
+laeuft wieder der Bilderrahmen.
+
+- **Ohne `options`:** die Frage erscheint allein (`quiz_question_seconds`),
+  dann die Antwort (`quiz_answer_seconds`).
+- **Mit `options`** (genau drei verschiedene Texte, einer gleich `answer`):
+  Frage und A, B, C stehen gemeinsam auf dem Schirm
+  (`quiz_choice_seconds`). Dann blenden die falschen Zeilen aus, die richtige
+  bleibt an ihrer Stelle stehen, gruen und mit Haekchen
+  (`quiz_answer_seconds`). Die Reihenfolge wird bei jedem Zeigen gemischt.
+  Ist die Liste fehlerhaft, laeuft die Frage still als Frage ohne Optionen.
 
 ## Speicherschutz
 

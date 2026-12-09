@@ -184,6 +184,79 @@ body {
   font-size: clamp(108px, 14vh, 196px);
 }
 
+/* Auswahlfrage: Frage und drei Antworten A, B, C auf einem Schirm.
+ *
+ * Die Betrachterin sieht schlecht. Deshalb: sehr grosse, fette Schrift, weisse
+ * Schrift auf dunkelblauen Zeilen (Kontrast ueber 10:1), ein gelbes
+ * Buchstaben-Feld als Anker und eine weisse Umrandung, die jede Zeile auch bei
+ * schlechtem Blickwinkel als eigene Flaeche zeigt. Die Schriftgroesse wird
+ * von fitMessageText() in app.js bei langen Fragen gemeinsam fuer Frage und
+ * Antworten verkleinert.
+ */
+.message-layer.quiz-choice .message-card {
+  width: 100%;
+}
+
+.message-layer.quiz-choice .message-text {
+  font-size: clamp(56px, 7.4vh, 104px);
+  line-height: 1.05;
+}
+
+.message-options {
+  display: grid;
+  gap: 0.28em;
+  width: 100%;
+  max-width: 1500px;
+  margin-top: 0.5vh;
+  font-size: clamp(60px, 8.2vh, 116px);
+  line-height: 1.05;
+  font-weight: 860;
+}
+
+.message-options.hidden {
+  display: none;
+}
+
+.message-option {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 0.45em;
+  padding: 0.14em 0.45em 0.14em 0.2em;
+  border: 0.05em solid #ffffff;
+  border-radius: 0.24em;
+  background: #123a78;
+  color: #ffffff;
+  text-align: left;
+  overflow-wrap: anywhere;
+  transition: opacity 700ms ease, background-color 700ms ease;
+}
+
+.message-option-letter {
+  display: grid;
+  place-items: center;
+  width: 1.3em;
+  height: 1.3em;
+  border-radius: 50%;
+  background: #ffd84d;
+  color: #061a3a;
+  font-weight: 900;
+}
+
+/* Aufloesung: Falsche blenden aus, behalten aber ihren Platz, damit die
+ * richtige Zeile nicht von der Stelle rutscht. */
+.message-options.reveal .message-option:not(.correct) {
+  opacity: 0;
+}
+
+.message-options.reveal .message-option.correct {
+  background: #16713b;
+}
+
+.message-options.reveal .message-option.correct .message-option-text::after {
+  content: " \2713";
+}
+
 .message-layer.livecam .message-card {
   width: min(1320px, 96vw);
 }

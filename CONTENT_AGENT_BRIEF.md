@@ -269,6 +269,7 @@ change only the requested values.
   "quiz_block_size": 3,
   "quiz_question_seconds": 12,
   "quiz_answer_seconds": 8,
+  "quiz_choice_seconds": 15,
   "background": "#050506"
 }
 ```
@@ -310,10 +311,25 @@ Avoid very trivial questions unless the user explicitly wants easy content.
       "id": "hauptstadt_frankreich",
       "question": "Was ist die Hauptstadt von Frankreich?",
       "answer": "Paris"
+    },
+    {
+      "id": "sempach_jahr",
+      "question": "In welchem Jahr fand die Schlacht bei Sempach statt?",
+      "answer": "1386",
+      "options": ["1315", "1386", "1476"]
     }
   ]
 }
 ```
+
+`options` is optional. With it the frame shows the question with three answers
+A, B and C (order shuffled on every showing), keeps them on screen for
+`quiz_choice_seconds`, then fades the wrong ones out and leaves the right one
+standing for `quiz_answer_seconds`. Rules: exactly three different texts, and
+one of them equals `answer` (case-insensitive). Anything else is ignored and the
+question runs as a free-text question, so a typo never breaks a question.
+Good candidates are years and other answers that are hard to say from memory;
+names and places work fine without options.
 
 ## When To Ask Back
 

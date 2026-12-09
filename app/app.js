@@ -17,6 +17,7 @@
     quiz_block_size: 3,
     quiz_question_seconds: 12,
     quiz_answer_seconds: 8,
+    quiz_choice_seconds: 15,
     background: "#050506"
   };
 
@@ -27,6 +28,7 @@
     messageLayer: document.getElementById("messageLayer"),
     messageImage: document.getElementById("messageImage"),
     messageText: document.getElementById("messageText"),
+    messageOptions: document.getElementById("messageOptions"),
     emptyLayer: document.getElementById("emptyLayer")
   };
 
@@ -277,8 +279,22 @@
     return {
       id: `quiz:${item.id || index + 1}`,
       question,
-      answer
+      answer,
+      options: normalizeQuizOptions(item.options, answer)
     };
+  }
+
+  // Auswahlfrage: genau drei verschiedene Texte, darunter die richtige Antwort.
+  // Alles andere gilt als Freitextfrage -- eine fehlerhafte Liste darf eine
+  // Frage nie unbrauchbar machen.
+  function normalizeQuizOptions(raw, answer) {
+    if (!Array.isArray(raw) || raw.length !== 3) return null;
+    const options = raw.map((value) => (typeof value === "string" ? value.trim() : ""));
+    if (options.some((value) => !value)) return null;
+    const keys = options.map((value) => value.toLocaleLowerCase("de-CH"));
+    if (new Set(keys).size !== 3) return null;
+    if (!keys.includes(answer.trim().toLocaleLowerCase("de-CH"))) return null;
+    return options;
   }
 
   function activeMessages(priorityOnly) {
@@ -362,9 +378,18 @@
     }
   }
 
+  function clearQuizChoice() {
+    els.messageLayer.classList.remove("quiz-choice");
+    els.messageOptions.classList.add("hidden");
+    els.messageOptions.classList.remove("reveal");
+    els.messageOptions.style.fontSize = "";
+    els.messageOptions.textContent = "";
+  }
+
   function hideMessage() {
     els.messageLayer.classList.add("hidden");
     els.messageLayer.classList.remove("has-image", "image-only");
+    clearQuizChoice();
     setOverlayMode("");
     els.messageImage.classList.add("hidden");
     els.messageImage.removeAttribute("src");
@@ -375,6 +400,7 @@
 
   function fitMessageText() {
     els.messageText.style.fontSize = "";
+    els.messageOptions.style.fontSize = "";
     const card = els.messageText.closest(".message-card");
     if (!card) return;
 
@@ -391,12 +417,14 @@
       if ((!tooTall && !tooWide) || fontSize <= minFont) break;
       fontSize -= 4;
       els.messageText.style.fontSize = `${fontSize}px`;
+      els.messageOptions.style.fontSize = `${fontSize}px`;
     }
   }
   function showMessage(item, fallbackDurationMs) {
     if (!item) return;
     state.lastMessageId = item.id;
     state.mode = item.mode || (item.priority ? "priority" : "interstitial");
+    clearQuizChoice();
     setOverlayMode(state.mode);
 
     const hasImage = !!item.image;
@@ -484,6 +512,10 @@
     const item = session.items[session.index];
     if (!item) return;
     session.phase = "question";
+    if (item.options) {
+      showQuizChoice(item);
+      return;
+    }
     showMessage({
       id: `${item.id}:question`,
       mode: "quiz_question",
@@ -493,12 +525,59 @@
     }, seconds(state.config.quiz_question_seconds, DEFAULT_CONFIG.quiz_question_seconds));
   }
 
+  // Auswahlfrage: Frage und A/B/C stehen gemeinsam auf dem Schirm. Die
+  // Reihenfolge wird bei jedem Zeigen neu gemischt, sonst waere die richtige
+  // Antwort mit der Zeit immer dieselbe Zeile.
+  function showQuizChoice(item) {
+    const seconds_ = state.config.quiz_choice_seconds;
+    showMessage({
+      id: `${item.id}:question`,
+      mode: "quiz_question",
+      type: "text",
+      variants: [item.question],
+      duration_sec: seconds_
+    }, seconds(seconds_, DEFAULT_CONFIG.quiz_choice_seconds));
+
+    els.messageOptions.textContent = "";
+    shuffled(item.options).forEach((option, i) => {
+      const row = document.createElement("div");
+      row.className = "message-option";
+      if (option.trim().toLocaleLowerCase("de-CH") === item.answer.trim().toLocaleLowerCase("de-CH")) {
+        row.classList.add("correct");
+      }
+      const letter = document.createElement("span");
+      letter.className = "message-option-letter";
+      letter.textContent = "ABC"[i];
+      const label = document.createElement("span");
+      label.className = "message-option-text";
+      label.textContent = option;
+      row.append(letter, label);
+      els.messageOptions.append(row);
+    });
+    els.messageLayer.classList.add("quiz-choice");
+    els.messageOptions.classList.remove("hidden", "reveal");
+    window.requestAnimationFrame(fitMessageText);
+  }
+
+  // Aufloesung an Ort und Stelle: die falschen Zeilen blenden aus, die richtige
+  // bleibt stehen. Kein neuer showMessage-Aufruf, sonst wuerde die Karte
+  // neu gesetzt und die richtige Antwort spraenge an eine andere Stelle.
+  function revealQuizChoice() {
+    els.messageOptions.classList.add("reveal");
+    state.mode = "quiz_answer";
+    state.messageVisibleUntil = Date.now() + seconds(state.config.quiz_answer_seconds, DEFAULT_CONFIG.quiz_answer_seconds);
+  }
+
   function showQuizAnswer() {
     const session = state.quizSession;
     if (!session) return;
     const item = session.items[session.index];
     if (!item) return;
     session.phase = "answer";
+    if (item.options) {
+      revealQuizChoice();
+      return;
+    }
     showMessage({
       id: `${item.id}:answer`,
       mode: "quiz_answer",

@@ -30,6 +30,12 @@
       "id": "schnee_farbe",
       "question": "Welche Farbe hat Schnee meistens?",
       "answer": "Weiss"
+    },
+    {
+      "id": "sempach_jahr",
+      "question": "In welchem Jahr fand die Schlacht bei Sempach statt?",
+      "answer": "1386",
+      "options": ["1315", "1386", "1476"]
     }
   ]
 }

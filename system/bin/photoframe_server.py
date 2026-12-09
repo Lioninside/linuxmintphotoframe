@@ -52,7 +52,7 @@ DEFAULT_CONFIG = {
     "quiz_block_size": 3,
     "quiz_question_seconds": 12,
     "quiz_answer_seconds": 8,
-    "quiz_choice_seconds": 15,
+    "quiz_choice_seconds": 22,
     "background": "#050506",
 }
 

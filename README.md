@@ -21,12 +21,14 @@ KioskContent/
     news.json
     suggestions.json
     recurring.json
+    quiz.json                  <- ein Quiz fuer beide Bildschirme
     archive/
       news-archiv.json
   mint2/
     config.json                <- Google Drive
     info-images.json           <- Google Drive (die Liste)
-    quiz.json                  <- Google Drive
+    news.json                  <- Google Drive, optional: Text nur fuer den Rahmen
+    recurring.json             <- Google Drive, optional
     photos/                    <- OneDrive
       ferien-01.jpg
       familie-02.jpg
@@ -227,9 +229,10 @@ rclone mkdir gdrive:KioskContent/mint2/command
 
 rclone copyto ~/linuxmintphotoframe/examples/config.json gdrive:KioskContent/mint2/config.json
 rclone copyto ~/linuxmintphotoframe/examples/info-images.json gdrive:KioskContent/mint2/info-images.json
-rclone copyto ~/linuxmintphotoframe/examples/quiz.json gdrive:KioskContent/mint2/quiz.json
-
-# Nur falls common/news.json noch nicht durch Mint1/PAC existiert:
+# Nur falls common/news.json bzw. common/quiz.json noch nicht durch Mint1/PAC existieren:
+if ! rclone lsf gdrive:KioskContent/common | grep -qx 'quiz.json'; then
+  rclone copyto ~/linuxmintphotoframe/examples/quiz.json gdrive:KioskContent/common/quiz.json
+fi
 if ! rclone lsf gdrive:KioskContent/common | grep -qx 'news.json'; then
   rclone copyto ~/linuxmintphotoframe/examples/news.json gdrive:KioskContent/common/news.json
 fi
@@ -328,10 +331,16 @@ In **Google Drive** (`KioskContent`), direkt vom Content-Agenten:
 common/news.json
 common/suggestions.json
 common/recurring.json
+common/quiz.json         ein Quiz fuer beide Bildschirme
+mint2/news.json          optional: Text nur fuer den Rahmen
+mint2/recurring.json     optional: Routinen nur fuer den Rahmen
 mint2/info-images.json   die Liste, die die PNGs oben nennt
-mint2/quiz.json
 mint2/config.json
 ```
+
+`mint2/news.json` und `mint2/recurring.json` haben dasselbe Format wie die
+Dateien in `common/` und kommen zu ihnen dazu; bei gleicher `id` gewinnt
+`common/`.
 
 `mint2/info-images.json` und `mint2/info/` gehoeren inhaltlich zusammen, liegen
 aber bewusst getrennt: die Liste ist Text und damit Drive, die Bilder sind
@@ -505,7 +514,9 @@ Damit wird nicht laufend ein neues Bild geladen. Wenn die Kamera stoert:
 
 ## Quizfragen
 
-Datei in **Google Drive**: `KioskContent/mint2/quiz.json`. Wie man Fragen
+Datei in **Google Drive**: `KioskContent/common/quiz.json` -- ein Quiz fuer
+beide Bildschirme, der PAC zeigt dieselben Fragen mit drei Antworten. Ohne die
+Datei bleibt das Quiz leer; `mint2/quiz.json` wird nicht mehr gelesen. Wie man Fragen
 schreibt, steht in der Inhaltsanleitung (siehe oben); hier nur, was der Rahmen
 daraus macht.
 

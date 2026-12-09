@@ -26,6 +26,12 @@ content.
 - **Config defaults exist three times** — `DEFAULT_CONFIG` in `app/app.js`, the
   defaults in `photoframe_server.py` and `examples/config.json`. A new key goes
   into all three.
+- **What the server reads** (`photoframe_server.py`, all from `FRAME_DATA_DIR`,
+  the rclone copy of `KioskContent`): `common/news.json`, `recurring.json`,
+  `suggestions.json` and `quiz.json`; `mint2/news.json` and
+  `mint2/recurring.json` (text only for the frame), `mint2/config.json`,
+  `mint2/info-images.json`; photos and info PNGs from OneDrive. No fallback to
+  `examples/` for the quiz.
 - **Quiz `options`:** exactly three different texts, one equal to `answer`;
   anything else runs as a question without options. `normalizeQuizOptions` in
   `app/app.js` is the single place that decides.

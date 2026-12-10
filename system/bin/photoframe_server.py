@@ -2,7 +2,7 @@
 """Local HTTP server for the photo frame web app.
 
 The browser talks to 127.0.0.1 only. Private photos and message files are read
-from FRAME_DATA_DIR, normally a local rclone copy of Thusis OneDrive
+from FRAME_DATA_DIR, normally a local rclone copy of the kiosk OneDrive
 KioskContent/{common,mint2}.
 """
 

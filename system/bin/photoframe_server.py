@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Local HTTP server for the photo frame web app.
 
-The browser talks to 127.0.0.1 only. Private photos and message files are read
-from FRAME_DATA_DIR, normally a local rclone copy of the kiosk OneDrive
-KioskContent/{common,mint2}.
+The browser talks to 127.0.0.1 only. Photos and message files are read from
+FRAME_DATA_DIR, the local rclone copy of KioskContent/{common,mint2}: text from
+Google Drive, photos and command files from OneDrive (see onedrive_sync.sh).
 """
 
 from __future__ import annotations
@@ -87,17 +87,35 @@ def json_items(path: Path) -> list[dict]:
 
 
 def merged_news() -> dict:
+    """Textmeldungen fuer beide Bildschirme plus die nur fuer den Rahmen.
+
+    common/ teilt sich der Rahmen mit dem PAC; mint2/news.json und
+    mint2/recurring.json sind das Gegenstueck zu mint1/ auf dem PAC: Text nur
+    fuer diesen Bildschirm.  Wie dort gewinnt bei gleicher id der erste
+    Eintrag, common/ zuerst.
+    """
     common_paths = [
         (COMMON_DIR / "news.json", "news"),
         (COMMON_DIR / "recurring.json", "news"),
         (COMMON_DIR / "suggestions.json", "filler"),
     ]
+    own_paths = [
+        (MINT2_DIR / "news.json", "news"),
+        (MINT2_DIR / "recurring.json", "news"),
+    ]
     common_exists = any(path.exists() for path, _ in common_paths)
     sources = common_paths if common_exists else [(DATA_DIR / "news.json", "news")]
+    sources = sources + own_paths
 
     items: list[dict] = []
+    seen: set[str] = set()
     for path, default_importance in sources:
         for item in json_items(path):
+            item_id = str(item.get("id") or "")
+            if item_id and item_id in seen:
+                continue
+            if item_id:
+                seen.add(item_id)
             normalized = dict(item)
             normalized.setdefault("importance", default_importance)
             items.append(normalized)
@@ -165,10 +183,10 @@ def content_payload() -> dict:
             [MINT2_DIR / "info-images.json", DATA_DIR / "info-images.json"],
             {"schema_version": 1, "items": []},
         ),
-        "quiz": first_json(
-            [MINT2_DIR / "quiz.json", DATA_DIR / "quiz.json"],
-            load_json_file(EXAMPLES_DIR / "quiz.json", {"schema_version": 1, "items": []}),
-        ),
+        # Ein Quiz fuer beide Bildschirme, nur aus Google Drive.  Kein
+        # Rueckfall auf mint2/quiz.json oder die Beispiele: ein zweiter Stand,
+        # den niemand mehr pflegt, liefe sonst still weiter.
+        "quiz": load_json_file(COMMON_DIR / "quiz.json", {"schema_version": 1, "items": []}),
     }
 
 

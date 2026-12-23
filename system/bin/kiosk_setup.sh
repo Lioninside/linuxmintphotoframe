@@ -181,7 +181,11 @@ install_user_commands() {
     mkdir -p "${HOME}/.local/bin" "${HOME}/bin"
     ln -sf "${INSTALL_DIR}/system/bin/maintenance.sh" "${HOME}/.local/bin/maintenance"
     ln -sf "${INSTALL_DIR}/system/bin/maintenance.sh" "${HOME}/bin/maintenance"
-    ok "Installed maintenance command"
+    ln -sf "${INSTALL_DIR}/system/bin/spiel.sh" "${HOME}/.local/bin/spiel"
+    ln -sf "${INSTALL_DIR}/system/bin/spiel.sh" "${HOME}/bin/spiel"
+    # Die Spiele selbst installiert `spiel install` von Hand. Hier fragte sudo
+    # im Selbstupdate nach einem Passwort und braeche das ganze Setup ab.
+    ok "Installed maintenance and spiel commands"
 }
 
 install_desktop_shortcut() {

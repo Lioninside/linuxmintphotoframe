@@ -16,7 +16,9 @@ ts() { date "+%Y-%m-%dT%H:%M:%S"; }
 log() { printf '%s | maintenance | %s | %s\n' "$(ts)" "$1" "$2" >> "${LOG_FILE}" 2>/dev/null || true; }
 
 cancel_resume_timer() {
-    systemctl --user stop "${RESUME_UNIT}.timer" "${RESUME_UNIT}.service" >/dev/null 2>&1 || true
+    # Nur den Timer stoppen, nie die .service: laeuft der Timer ab, *ist* dieses
+    # Skript die .service und beendete sich hier selbst, bevor der Kiosk startet.
+    systemctl --user stop "${RESUME_UNIT}.timer" >/dev/null 2>&1 || true
     systemctl --user reset-failed "${RESUME_UNIT}.timer" "${RESUME_UNIT}.service" >/dev/null 2>&1 || true
 }
 

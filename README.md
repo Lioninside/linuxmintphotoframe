@@ -543,6 +543,30 @@ automatisch wieder. Der Sync bleibt aktiv. Sofort zurueck zum Kiosk:
 maintenance off
 ```
 
+## Spielmodus
+
+Fuer Besuch, bedient vom Admin vor Ort oder ueber AnyDesk. Einmalig die Spiele
+installieren (fragt nach dem Passwort):
+
+```bash
+spiel install
+```
+
+Danach mit `Strg+Alt+T` ein Terminal oeffnen und das Menue starten:
+
+```bash
+spiel
+```
+
+Das haelt Kiosk und Watchdog an. Nach jedem Spiel kommt das Menue wieder; `0`,
+`Strg+C` oder das Schliessen des Terminals fuehren zurueck zum Rahmen. Von
+selbst kommt er zurueck, wenn im Menue 15 Minuten nichts eingegeben wird oder
+ein Spiel knapp 4 Stunden laeuft. Waehrend des Spielens bleiben `neustart.txt`
+und `update.txt` liegen und wirken erst danach.
+
+Die Liste steht in `system/games/spiele.conf`, eine Zeile pro Spiel. Die Ausgabe
+des letzten Spiels steht in `~/state/spiel.log`.
+
 ## Livecam Greifensee
 
 Die Livecam ist bewusst konservativ geloest: nur ein direktes JPG, kein schweres

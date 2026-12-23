@@ -420,31 +420,80 @@ als Fallback. Neue Eintraege in `common/` sollten aber bewusst beim gemeinsamen
 
 ## Info-Bilder
 
-Beispiel `mint2/info-images.json`:
+Ein Infobild ist ein PNG, das der Rahmen statt eines Fotos zeigt. Es besteht
+immer aus **zwei Haelften in zwei Clouds**: der Liste
+`mint2/info-images.json` in Google Drive und der Bilddatei unter
+`mint2/info/` in OneDrive. Im Feld `image` steht nur der Dateiname. Fehlt eine
+Haelfte, passiert nichts — wortlos.
+
+### Ohne caption laeuft das Bild formatfuellend
+
+Steht der Text schon im Bild, lass `caption` weg. Dann fuellt das PNG den
+ganzen Schirm.
+
+Mit caption bleibt es eine Karte in der Mitte: `max-width: 1240px`,
+`max-height: 66vh`. Ein 1920x1080-PNG landet damit bei 1240x698 — 65 % der
+Breite, und der Text im Bild schrumpft mit. Die vom Rahmen gerenderte caption
+dagegen laeuft mit rund 140 px ueber die volle Breite.
+
+Faustregel: **Text im Bild → keine caption. Bild rein bildlich → caption.**
+Beides zusammen ist moeglich, macht den Text im Bild aber klein.
+
+Laedt der Rahmen ein Bild nicht (Tippfehler im Namen, PNG noch nicht
+synchronisiert), faellt nur das Bild weg: gibt es eine caption, zeigt er den
+Text allein — "Heute kommt die Reinigung" stimmt als Satz weiterhin. Erst wenn
+beides fehlt, ueberspringt er den Eintrag und zeigt weiter Fotos. Ohne caption
+waere es sonst ein schwarzer Bildschirm, bei `priority` so lange wie der
+Eintrag gilt.
+
+Ein einmal gescheitertes Bild bleibt nur bis zum naechsten Inhaltsabruf
+uebersprungen (`content_reload_seconds`), nicht bis zum Browser-Neustart —
+der haeufigste Grund ist ein Sync, der noch laeuft, und der ist zwei Minuten
+spaeter durch.
+
+### Wochentage und Uhrzeiten
+
+Infobilder verstehen dieselben Wiederholungsregeln wie `recurring.json`:
+`type` `weekly` mit `day_of_week`, `daily`, oder `annual` mit `month`/`day`.
+Dazu `after_time`/`before_time`; ein Fenster ueber Mitternacht
+(`22:00`–`01:00`) ist erlaubt.
+
+Alternativ ein einmaliger Termin ueber `valid_from`/`valid_until`, hier auch
+mit Uhrzeit (`2026-09-25T08:00:00`) — diese Datei liest nur der Rahmen, der
+Datum plus Zeit korrekt auswertet. In der geteilten `common/news.json` gilt
+das **nicht**, siehe CLAUDE.md im PAC-Repo.
+
+### priority ist ein Schalter, kein Regler
+
+`false` — das Bild reiht sich in den normalen Takt ein, zwischendurch laufen
+Fotos weiter. `every_minutes` setzt eine Mindestpause fuer diesen Eintrag,
+`duration_sec` die Standzeit.
+
+`true` — der Rahmen zeigt **nichts anderes mehr**: keine Fotos, kein Quiz,
+keine Livecam, nur die Prioritaets-Eintraege im Wechsel alle
+`priority_rotation_seconds`. Das ist ein Anschlagbrett. Ohne enges Zeitfenster
+sieht die Benutzerin nie wieder ein Foto, und am Bildschirm sieht das nicht
+nach einem Fehler aus.
+
+### Beispiel
 
 ```json
 {
-  "schema_version": 1,
-  "items": [
-    {
-      "id": "arzttermin",
-      "image": "arzttermin.png",
-      "caption": "Heute Nachmittag kommt Anna vorbei.",
-      "valid_from": "2026-09-25T08:00:00",
-      "valid_until": "2026-09-25T12:00:00",
-      "priority": false,
-      "every_minutes": 10,
-      "duration_sec": 30
-    }
-  ]
+  "id": "pommes_freitag",
+  "_text": "Heute gibt es Pommes Frites.",
+  "image": "pommes.png",
+  "type": "weekly",
+  "day_of_week": "friday",
+  "after_time": "15:00",
+  "before_time": "19:00",
+  "priority": false,
+  "every_minutes": 60,
+  "duration_sec": 30
 }
 ```
 
-Die Datei `arzttermin.png` liegt dann unter:
-
-```text
-mint2/info/arzttermin.png
-```
+`_text` wertet der Rahmen nicht aus. Es steht dort, weil ohne caption sonst
+niemand sieht, was auf dem Bild steht, ohne es zu oeffnen.
 
 ## Anzeige-Tuning
 
@@ -611,16 +660,58 @@ Chat ausloesen.
 
 **Was das Update tut**, in `photoframe_selfupdate.sh`:
 
-1. Sich selbst abgekoppelt neu starten (`setsid`). `kiosk_setup.sh` startet die
-   User-Dienste neu, darunter den Watchdog — ein Deploy als dessen Kind stirbt
-   mitten drin.
+1. Sich selbst aus einer `/tmp`-Kopie in einer **eigenen transienten Unit**
+   neu starten (`systemd-run --user`). Zwei getrennte Gruende, siehe unten.
 2. Frisch nach `/tmp` klonen. `~/linuxmintphotoframe` ist kein Checkout, hier
    gibt es kein `git pull`.
-3. `test_sync.sh` im Klon laufen lassen. Schlaegt er fehl, wird nichts
-   ausgerollt — die laufende Installation bleibt unberuehrt.
-4. Erst dann `kiosk_setup.sh` aus dem Klon.
+3. `test_sync.sh` und `test_fernbefehle.py` im Klon laufen lassen. Schlaegt
+   einer fehl, wird nichts ausgerollt — die laufende Installation bleibt
+   unberuehrt.
+4. Erst dann `kiosk_setup.sh` aus dem Klon, und ganz zuletzt der Watchdog.
 
 Alles landet in `~/state/kiosk.log`, die Details in `~/state/selfupdate.log`.
+
+**Warum eine eigene Unit und nicht bloss `setsid`.** `kiosk_setup.sh` startet
+die User-Dienste neu, darunter den Watchdog — und der Watchdog hat das Deploy
+gestartet. `systemctl restart` raeumt die **ganze Cgroup** der Unit ab,
+`KillMode` steht per Voreinstellung auf `control-group`. `setsid` loest die
+Prozessgruppe, nicht die Cgroup; ein `setsid`-Kind des Watchdogs stirbt also
+mitten in der Installation: kein Log, kein `frame-version.txt`, ein
+`/tmp`-Klon, den niemand wegraeumt, und beim naechsten Versuch faengt alles von
+vorn an. Von Hand gestartet faellt das nie auf — dann haengt das Deploy an der
+Login-Session. Der Fehler griff **nur** auf dem Weg, fuer den das Skript da
+ist. `systemd-run --user` gibt ihm eine eigene Cgroup, die das ueberlebt. Als
+zweiter Riegel setzt `photoframe_selfupdate.sh`
+`FRAME_SETUP_WATCHDOG_RESTART=defer`; `kiosk_setup.sh` laesst den Watchdog dann
+aus, und das Skript startet ihn selbst, sobald das Setup durch ist. Von Hand
+aufgerufen ist die Variable leer und alles laeuft wie bisher.
+
+Die `/tmp`-Kopie ist der zweite, davon unabhaengige Grund: `kiosk_setup.sh`
+spielt den ganzen Baum per `cp -a` ueber `~/linuxmintphotoframe`, also auch
+ueber die Datei, die bash gerade liest.
+
+**Nichts darf auf eine Eingabe warten oder unbegrenzt dauern.** Das Skript
+haelt die Sperre, an der der Neustart-Weg haengt. `GIT_TERMINAL_PROMPT=0` und
+Verwandte verhindern, dass git ein Passwortfenster aufmacht; `mit_frist`
+begrenzt Klon (300 s), Tests (300 s) und Setup (900 s).
+
+**Eine Marke wird nie fuer nichts verbraucht.** Der Stempel wird *vor* dem
+Handeln geschrieben, damit ein Schreibfehler keine Schleife ausloest. Laesst
+sich das Deploy dann aber gar nicht starten, gaelte dieselbe Marke nie wieder
+als neu — das Update waere still verloren. Der Watchdog nimmt den Stempel
+darum zurueck und versucht es beim naechsten Durchlauf erneut. Aus demselben
+Grund liest er waehrend eines laufenden Deploys **keine** der beiden Marken.
+
+**Warum die neue Oberflaeche ueberhaupt sichtbar wird.** Firefox wird hier per
+`setsid -f` gestartet und haengt in keiner systemd-Unit. Ein
+`systemctl --user restart …-browser.service` ruft darum nur den Starter erneut
+auf; der sieht "laeuft schon", holt das Fenster nach vorn — und die *Seite*
+wird nie neu geladen. Einen naechtlichen Neustart gibt es auf dem Rahmen
+nicht, die alte `app.js` blieb also beliebig lange stehen. Der Server liefert
+deshalb in `/api/content` ein `app_version` (Fingerabdruck von `index.html`,
+`app.js`, `styles.css`); aendert es sich, laedt die Seite sich beim naechsten
+Inhaltsabruf selbst neu — innerhalb von `content_reload_seconds`, ohne
+schwarzes Bild und ohne dass jemand Firefox abschiessen muss.
 
 Liegen beide Marken gleichzeitig neu an, **wartet der Neustart auf das
 Deploy**. Die zwei Aufrufe zu ordnen genuegt dafuer nicht: das Deploy laeuft

@@ -94,7 +94,7 @@ else
     warn "No photos found yet in ${FRAME_DATA_DIR}/mint2/photos"
 fi
 
-for f in common/news.json common/suggestions.json common/recurring.json mint2/config.json mint2/info-images.json mint2/quiz.json; do
+for f in common/news.json common/suggestions.json common/recurring.json mint2/config.json mint2/info-images.json common/quiz.json; do
     if [[ -f "${FRAME_DATA_DIR}/${f}" ]]; then
         ok "${f} present"
     else

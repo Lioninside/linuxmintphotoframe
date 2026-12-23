@@ -23,6 +23,9 @@ content.
 - **Where things are:** `app/app.js` (what is shown when), `app/styles.css`,
   `app/index.html`; `system/bin/photoframe_server.py` (serves the merged
   content); the rest of `system/bin/` is install, sync, watchdog and tests.
+- **Games:** `system/bin/spiel.sh` (menu) and `system/games/spiele.conf` (list).
+  Stopping and starting the kiosk stays in `maintenance.sh` alone. Never add
+  game packages to `kiosk_setup.sh`: it runs unattended and sudo would fail.
 - **Config defaults exist three times** — `DEFAULT_CONFIG` in `app/app.js`, the
   defaults in `photoframe_server.py` and `examples/config.json`. A new key goes
   into all three.
@@ -41,9 +44,10 @@ content.
 ```bash
 bash system/bin/test_sync.sh
 python3 system/bin/test_fernbefehle.py
+bash system/bin/test_spiel.sh
 ```
 
-Neither needs network or real remotes.
+None of them needs network or real remotes.
 
 **A display change without a kiosk:** serve `app/` with a static server and
 answer `/api/content` with Playwright's `page.route`, with short timings in

@@ -138,7 +138,9 @@ rotate_rclone_log() {
 remote_configured() {
     # "gdrive:KioskContent" -> "gdrive:"
     local remote="${1%%:*}:"
-    rclone listremotes 2>/dev/null | grep -qx -- "${remote}"
+    # Keine Pipe: grep -q hoert beim ersten Treffer auf. Schreibt rclone dann
+    # noch, stirbt es an SIGPIPE, und pipefail macht aus dem Treffer "fehlt".
+    grep -qx -- "${remote}" <<< "$(rclone listremotes 2>/dev/null)"
 }
 
 # run_copy <label> <source> [zusaetzliche rclone-Filter...]

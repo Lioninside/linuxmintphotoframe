@@ -25,7 +25,12 @@ FEHLER=0
 # halten Regeln mit Leerzeichen zusammen ("+ /common/**").
 cat > "${ARBEIT}/rclone" <<'FAKE'
 #!/bin/bash
-if [[ "$1" == "listremotes" ]]; then printf '%s\n' ${FAKE_REMOTES:-}; exit 0; fi
+# Mit Pause zwischen den Zeilen: wer die Ausgabe nach dem ersten Treffer nicht
+# mehr liest, faellt so immer auf und nicht nur ab und zu unter Last.
+if [[ "$1" == "listremotes" ]]; then
+  for r in ${FAKE_REMOTES:-}; do echo "$r"; sleep 0.05; done
+  exit 0
+fi
 if [[ "$1" == "copy" ]]; then
   src="$2"; shift 3
   regeln=""; roh=""

@@ -545,8 +545,8 @@ maintenance off
 
 ## Spielmodus
 
-Fuer Besuch, bedient vom Admin vor Ort oder ueber AnyDesk. Einmalig die Spiele
-installieren (fragt nach dem Passwort):
+Fuer Besuch, bedient vom Admin vor Ort oder ueber AnyDesk. Einmalig, und spaeter
+fuer neue Fassungen, die Spiele holen:
 
 ```bash
 spiel install
@@ -564,7 +564,8 @@ selbst kommt er zurueck, wenn im Menue 15 Minuten nichts eingegeben wird oder
 ein Spiel knapp 4 Stunden laeuft. Waehrend des Spielens bleiben `neustart.txt`
 und `update.txt` liegen und wirken erst danach.
 
-Die Liste steht in `system/games/spiele.conf`, eine Zeile pro Spiel. Die Ausgabe
+Die Liste steht in `system/games/spiele.conf`, eine Zeile pro Spiel; Spiele aus
+Git liegen in `~/spiele/`. Die Ausgabe
 des letzten Spiels steht in `~/state/spiel.log`.
 
 ## Livecam Greifensee

@@ -26,6 +26,11 @@ MENUE_WARTEN_SEC="${MENUE_WARTEN_SEC:-900}"
 
 # Debian legt Spiele nach /usr/games; das fehlt je nach Terminal im PATH.
 export PATH="${PATH}:/usr/games:/usr/local/games"
+# Spiele aus Git: der Startbefehl liegt zuoberst in ihrem Ordner.
+SPIELE_DIR="${HOME}/spiele"
+for ordner in "${SPIELE_DIR}"/*/; do
+    [[ -d "${ordner}" ]] && PATH+=":${ordner%/}"
+done
 export DISPLAY="${DISPLAY:-:0}"
 
 mkdir -p "${STATE_DIR}"
@@ -145,25 +150,44 @@ menue() {
     done
 }
 
+# git_holen <adresse>  -- holen oder auf den neusten Stand bringen
+git_holen() {
+    local adresse="$1" name ziel
+    name="$(basename "${adresse}" .git)"
+    ziel="${SPIELE_DIR}/${name}"
+    printf 'Hole %s ...\n' "${name}"
+    mkdir -p "${SPIELE_DIR}"
+    # Ohne Rueckfrage: fehlt ein Repo, fragte git sonst nach einem Passwort.
+    if [[ -d "${ziel}/.git" ]]; then
+        GIT_TERMINAL_PROMPT=0 git -C "${ziel}" pull --quiet --ff-only
+    else
+        GIT_TERMINAL_PROMPT=0 git clone --quiet --depth 1 "${adresse}" "${ziel}"
+    fi || { printf 'Nicht geklappt: %s\n' "${name}" >&2; return 1; }
+}
+
 installieren() {
-    local i
+    local i rc=0
     local -a fehlend=()
     for i in "${!NAMEN[@]}"; do
-        installiert "${BEFEHLE[i]}" || fehlend+=("${PAKETE[i]}")
+        if [[ "${PAKETE[i]}" == git:* ]]; then
+            git_holen "${PAKETE[i]#git:}" || rc=1
+        elif ! installiert "${BEFEHLE[i]}"; then
+            fehlend+=("${PAKETE[i]}")
+        fi
     done
-    if (( ${#fehlend[@]} == 0 )); then
-        printf 'Alle Spiele sind schon installiert.\n'
-        return 0
+    if (( ${#fehlend[@]} > 0 )); then
+        printf 'Installiere: %s\n' "${fehlend[*]}"
+        sudo apt-get update && sudo apt-get install -y "${fehlend[@]}" || rc=1
     fi
-    printf 'Installiere: %s\n' "${fehlend[*]}"
-    sudo apt-get update && sudo apt-get install -y "${fehlend[@]}"
+    (( rc == 0 )) && printf 'Alle Spiele sind auf dem neusten Stand.\n'
+    return "${rc}"
 }
 
 usage() {
     cat <<USAGE
 Aufruf:
   spiel            Kiosk anhalten und Spielmenue zeigen
-  spiel install    fehlende Spiele installieren (fragt nach dem Passwort)
+  spiel install    Spiele holen oder aktualisieren
 USAGE
 }
 

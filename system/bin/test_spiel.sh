@@ -105,10 +105,33 @@ bash "${BIN}/spiel.sh" install </dev/null >/dev/null 2>&1
 pruefe "installiert nur Fehlendes" hat 'sudo apt-get install -y paket-fehlt$'
 pruefe "danach Rahmen zurueck" rahmen_laeuft
 
+# Spiele aus Git: holen, starten, aktualisieren
+neu git
+export GIT_CONFIG_GLOBAL=/dev/null GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@example.org \
+    GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@example.org
+quelle="${ARBEIT}/repos/gitspiel"
+spiel_version() {
+    printf '#!/bin/bash\necho "%s $*" >> "${FAKE_CALLS}"\n' "$1" > "${quelle}/gitspiel"
+    chmod +x "${quelle}/gitspiel"
+    git -C "${quelle}" add -A && git -C "${quelle}" commit -qm "$1"
+}
+git init -q "${quelle}"; spiel_version eins
+printf 'Weg | git:%s/repos/gibt-es-nicht | weg\nGit | git:%s | gitspiel --los\n' "${ARBEIT}" "file://${quelle}" > "${ARBEIT}/git.conf"
+git_lauf() { SPIELE_CONF="${ARBEIT}/git.conf" bash "${BIN}/spiel.sh" "$@" > "${HOME}/aus" 2>&1; }
+git_lauf install </dev/null
+pruefe "fehlendes Repo wird gemeldet" grep -q 'Nicht geklappt: gibt-es-nicht' "${HOME}/aus"
+pruefe "ohne apt-Paket kein sudo" hat_nicht sudo
+pruefe "danach Rahmen zurueck" rahmen_laeuft
+git_lauf <<< $'2\n0'
+pruefe "Spiel aus Git startet" hat 'eins --los'
+spiel_version zwei
+git_lauf install </dev/null; git_lauf <<< $'2\n0'
+pruefe "install aktualisiert" hat 'zwei --los'
+
 ln -s "${BIN}/spiel.sh" "${ARBEIT}/spiel"
 neu link
 ( unset SPIELE_CONF; printf '0\n' | bash "${ARBEIT}/spiel" > "${HOME}/aus" 2>&1 )
-pruefe "ueber den Symlink mit der echten Liste" grep -q SuperTuxKart "${HOME}/aus"
+pruefe "ueber den Symlink mit der echten Liste" grep -q Malraten "${HOME}/aus"
 
 if (( FEHLER )); then printf '\n%d Fehler\n' "${FEHLER}"; exit 1; fi
 printf '\nAlles in Ordnung\n'

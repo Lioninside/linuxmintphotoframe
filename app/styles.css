@@ -200,12 +200,12 @@ body {
 .message-layer.quiz-choice .message-card {
   width: 100%;
   max-height: 96vh;
-  gap: 2vh;
+  gap: 6vh; /* Absatz zwischen Frage und Auswahl */
 }
 
 .message-layer.quiz-choice .message-text {
   max-width: none;
-  font-size: 7.4vh;
+  font-size: 9vh;
   line-height: 1.05;
   overflow-wrap: normal;
 }
@@ -214,7 +214,7 @@ body {
   display: grid;
   gap: 0.28em;
   width: 100%;
-  font-size: 8.2vh;
+  font-size: 7.2vh;
   line-height: 1.05;
   font-weight: 860;
 }

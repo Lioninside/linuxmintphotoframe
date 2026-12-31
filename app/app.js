@@ -410,14 +410,15 @@
   // Auswahlfrage: die groesste Schrift suchen, bei der Frage und Antworten
   // zusammen auf den Schirm passen. Umbrochen wird nur zwischen Woertern; ein
   // zu langes Wort macht die Karte breiter und zaehlt damit als "passt nicht".
+  // Die Frage ist immer groesser als die Auswahl (Verhaeltnis 1 : 0.8).
   function fitQuizChoice(card) {
     const maxHeight = window.innerHeight * 0.96;
     const apply = (size) => {
       els.messageText.style.fontSize = `${size}px`;
-      els.messageOptions.style.fontSize = `${size * 1.1}px`;
+      els.messageOptions.style.fontSize = `${size * 0.8}px`;
     };
     let low = Math.floor(window.innerHeight * 0.03);
-    let high = Math.floor(window.innerHeight * 0.16);
+    let high = Math.floor(window.innerHeight * 0.18);
     while (low < high) {
       const size = Math.ceil((low + high) / 2);
       apply(size);

@@ -407,11 +407,39 @@
     state.mode = "photo";
   }
 
+  // Auswahlfrage: die groesste Schrift suchen, bei der Frage und Antworten
+  // zusammen auf den Schirm passen. Umbrochen wird nur zwischen Woertern; ein
+  // zu langes Wort macht die Karte breiter und zaehlt damit als "passt nicht".
+  // Die Frage ist immer groesser als die Auswahl (Verhaeltnis 1 : 0.8).
+  function fitQuizChoice(card) {
+    const maxHeight = window.innerHeight * 0.96;
+    const apply = (size) => {
+      els.messageText.style.fontSize = `${size}px`;
+      els.messageOptions.style.fontSize = `${size * 0.8}px`;
+    };
+    let low = Math.floor(window.innerHeight * 0.03);
+    let high = Math.floor(window.innerHeight * 0.18);
+    while (low < high) {
+      const size = Math.ceil((low + high) / 2);
+      apply(size);
+      const fits = card.scrollHeight <= maxHeight
+        && card.scrollWidth <= card.clientWidth
+        && els.messageText.scrollWidth <= els.messageText.clientWidth;
+      if (fits) low = size;
+      else high = size - 1;
+    }
+    apply(low);
+  }
+
   function fitMessageText() {
     els.messageText.style.fontSize = "";
     els.messageOptions.style.fontSize = "";
     const card = els.messageText.closest(".message-card");
     if (!card) return;
+    if (els.messageLayer.classList.contains("quiz-choice")) {
+      fitQuizChoice(card);
+      return;
+    }
 
     const isLargeTextMode = ["quiz_question", "quiz_answer"].includes(state.mode)
       || (!els.messageLayer.classList.contains("has-image") && ["priority", "interstitial"].includes(state.mode));
